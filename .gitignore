@@ -37,6 +37,11 @@ out/
 .vscode/
 
 .env
+.env.*
 *.env
+!.env.example
+!*.env.example
 application-local.properties
 src/main/resources/application-local.properties
+deploy/secrets/
+deploy/backups/

@@ -8,7 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 @Service
@@ -16,21 +17,31 @@ public class VerificationService {
 
     private final EmailTokenRepository tokenRepository;
     private final OutboxEventService outboxEventService;
-    private final String publicBaseUrl;
+    private final String frontendBaseUrl;
+    private final long resendCooldownSeconds;
 
     public VerificationService(
             EmailTokenRepository tokenRepository,
             OutboxEventService outboxEventService,
-            @Value("${app.public-base-url:http://localhost:8080}") String publicBaseUrl
+            @Value("${app.frontend-base-url:http://localhost:5173}") String frontendBaseUrl,
+            @Value("${app.verification.resend-cooldown-seconds:60}")
+            long resendCooldownSeconds
     ) {
         this.tokenRepository = tokenRepository;
         this.outboxEventService = outboxEventService;
-        this.publicBaseUrl = publicBaseUrl;
+        this.frontendBaseUrl = frontendBaseUrl.replaceAll("/+$", "");
+        if (resendCooldownSeconds < 1) {
+            throw new IllegalArgumentException(
+                    "app.verification.resend-cooldown-seconds must be positive"
+            );
+        }
+        this.resendCooldownSeconds = resendCooldownSeconds;
     }
 
+    @Transactional
     public void sendVerificationEmail(User user) {
 
-        tokenRepository.deleteByUser(user);
+        tokenRepository.deleteByUserId(user.getId());
 
         String token = UUID.randomUUID().toString();
 
@@ -38,17 +49,41 @@ public class VerificationService {
                 new EmailToken(
                         token,
                         user,
-                        LocalDateTime.now().plusHours(24)
+                        Instant.now().plus(24, ChronoUnit.HOURS)
                 );
 
         tokenRepository.save(emailToken);
 
         String verificationLink =
-                publicBaseUrl + "/auth/verify?token=" + token;
+                frontendBaseUrl + "/auth/verify?token=" + token;
 
         String email = user.getEmail();
 
         outboxEventService.saveEmailVerificationEvent(email, verificationLink);
+    }
+
+    @Transactional
+    public void resendVerificationEmail(User user) {
+        if (user.isEmailVerified()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Email is already verified"
+            );
+        }
+
+        Instant now = Instant.now();
+        tokenRepository.findByUser_Id(user.getId()).ifPresent(token -> {
+            Instant nextAllowedAt = token.getCreatedAt()
+                    .plusSeconds(resendCooldownSeconds);
+            if (nextAllowedAt.isAfter(now)) {
+                throw new ResponseStatusException(
+                        HttpStatus.TOO_MANY_REQUESTS,
+                        "Wait before requesting another verification email"
+                );
+            }
+        });
+
+        sendVerificationEmail(user);
     }
 
     @Transactional
@@ -63,7 +98,7 @@ public class VerificationService {
                                 ));
 
         if (emailToken.getExpiresAt()
-                .isBefore(LocalDateTime.now())) {
+                .isBefore(Instant.now())) {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,

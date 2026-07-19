@@ -41,8 +41,11 @@ public class RootController {
     }
 
     @GetMapping()
-    public GetAllRoots getAllRoots(){
-        return rootService.getAllRoots();
+    public GetAllRoots getAllRoots(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size
+    ){
+        return rootService.getAllRoots(page, size);
     }
 
     @GetMapping("/{title}")

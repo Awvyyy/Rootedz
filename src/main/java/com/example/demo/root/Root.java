@@ -2,6 +2,10 @@ package com.example.demo.root;
 
 import com.example.demo.user.User;
 import jakarta.persistence.*;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import java.time.Instant;
 
 @Entity
 @Table(name = "roots")
@@ -24,6 +28,14 @@ public class Root {
 
     @Column(name = "activity_rating", nullable = false)
     private Integer activityRating;
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
 
     /* constructors */
 
@@ -57,6 +69,14 @@ public class Root {
 
     public User getUser() {
         return user;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
     }
 
     /* setters */

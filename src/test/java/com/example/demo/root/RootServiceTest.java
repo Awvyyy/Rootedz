@@ -1,8 +1,10 @@
 package com.example.demo.root;
 
+import com.example.demo.branch.BranchRepository;
 import com.example.demo.root.dto.request.CreateRootRequest;
 import com.example.demo.root.dto.request.UpdateRootDescriptionRequest;
 import com.example.demo.root.dto.response.RootResponse;
+import com.example.demo.social.SocialActorLock;
 import com.example.demo.user.User;
 import com.example.demo.user.UserService;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,12 @@ class RootServiceTest {
     @Mock
     RootRepository rootRepository;
 
+    @Mock
+    BranchRepository branchRepository;
+
+    @Mock
+    SocialActorLock socialActorLock;
+
     @InjectMocks
     RootService rootService;
 
@@ -45,6 +53,9 @@ class RootServiceTest {
         assertThat(response.description()).isEqualTo("Java discussion");
         assertThat(response.authorUsername()).isEqualTo("aga");
         verify(rootRepository).save(any(Root.class));
+        var order = inOrder(socialActorLock, userService);
+        order.verify(socialActorLock).acquire(1L);
+        order.verify(userService).validateUserById(1L);
     }
 
     @Test
@@ -104,6 +115,58 @@ class RootServiceTest {
         assertThatThrownBy(() -> rootService.updateRootDescription("Java", request, 2L))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("403 FORBIDDEN");
+    }
+
+    @Test
+    void deleteRoot_whenEmptyAndOwned_deletesRoot() {
+        User owner = verifiedUser(1L);
+        Root root = root(10L, owner);
+        when(userService.validateUserById(1L)).thenReturn(owner);
+        when(rootRepository.findByTitleForUpdate("Java")).thenReturn(Optional.of(root));
+        when(branchRepository.existsByRoot_Id(10L)).thenReturn(false);
+
+        var response = rootService.deleteRoot("Java", 1L);
+
+        assertThat(response.message()).isEqualTo("Root: Java deleted successfully");
+        verify(rootRepository).delete(root);
+    }
+
+    @Test
+    void deleteRoot_whenBranchesExist_returnsConflictAndPreservesRoot() {
+        User owner = verifiedUser(1L);
+        Root root = root(10L, owner);
+        when(userService.validateUserById(1L)).thenReturn(owner);
+        when(rootRepository.findByTitleForUpdate("Java")).thenReturn(Optional.of(root));
+        when(branchRepository.existsByRoot_Id(10L)).thenReturn(true);
+
+        assertThatThrownBy(() -> rootService.deleteRoot("Java", 1L))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("409 CONFLICT")
+                .hasMessageContaining("Delete all branches");
+
+        verify(rootRepository, never()).delete(any());
+    }
+
+    @Test
+    void deleteRoot_whenRequesterIsNotOwner_returnsForbidden() {
+        User owner = verifiedUser(1L);
+        User requester = verifiedUser(2L);
+        Root root = root(10L, owner);
+        when(userService.validateUserById(2L)).thenReturn(requester);
+        when(rootRepository.findByTitleForUpdate("Java")).thenReturn(Optional.of(root));
+
+        assertThatThrownBy(() -> rootService.deleteRoot("Java", 2L))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("403 FORBIDDEN");
+
+        verifyNoInteractions(branchRepository);
+        verify(rootRepository, never()).delete(any());
+    }
+
+    private Root root(Long id, User owner) {
+        Root root = new Root("Java", "Java discussion", 0, owner);
+        ReflectionTestUtils.setField(root, "id", id);
+        return root;
     }
 
     private User verifiedUser(Long id) {

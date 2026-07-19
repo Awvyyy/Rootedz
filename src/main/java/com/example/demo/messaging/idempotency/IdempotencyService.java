@@ -1,6 +1,6 @@
 package com.example.demo.messaging.idempotency;
 
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,14 +10,21 @@ import java.util.UUID;
 @Service
 public class IdempotencyService {
 
-    private static final int MAX_ATTEMPTS = 5;
-
     private final ConsumerEventRepository consumerEventRepository;
+    private final int maxAttempts;
 
     public IdempotencyService(
-            ConsumerEventRepository consumerEventRepository
+            ConsumerEventRepository consumerEventRepository,
+            @Value("${messaging.consumer.retry.max-attempts:5}")
+            int maxAttempts
     ) {
         this.consumerEventRepository = consumerEventRepository;
+        if (maxAttempts < 1) {
+            throw new IllegalArgumentException(
+                    "messaging.consumer.retry.max-attempts must be at least one"
+            );
+        }
+        this.maxAttempts = maxAttempts;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -56,7 +63,7 @@ public class IdempotencyService {
                         "Consumer event not found: " + eventId
                 ));
 
-        event.markAsFailed(cutErrorMessage(exception));
+        event.markAsFailed(safeErrorMessage(exception));
     }
 
     private boolean handleExistingEvent(
@@ -67,8 +74,8 @@ public class IdempotencyService {
             return false;
         }
 
-        if (!event.canRetry(MAX_ATTEMPTS)) {
-            return false;
+        if (!event.canRetry(maxAttempts)) {
+            throw new ConsumerRetriesExhaustedException(consumerName);
         }
 
         event.markAsProcessing();
@@ -80,28 +87,14 @@ public class IdempotencyService {
             UUID eventId,
             String consumerName
     ) {
-        try {
-            consumerEventRepository.saveAndFlush(
-                    new ConsumerEvent(eventId, consumerName)
-            );
-
-            return true;
-        } catch (DataIntegrityViolationException exception) {
-            return false;
-        }
+        return consumerEventRepository.insertProcessingIfAbsent(
+                eventId,
+                consumerName
+        ) == 1;
     }
 
-    private String cutErrorMessage(Exception exception) {
-        String message = exception.getMessage();
-
-        if (message == null) {
-            return exception.getClass().getSimpleName();
-        }
-
-        if (message.length() > 1000) {
-            return message.substring(0, 1000);
-        }
-
-        return message;
+    private String safeErrorMessage(Exception exception) {
+        return "Consumer processing failed: "
+                + exception.getClass().getSimpleName();
     }
 }

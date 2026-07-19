@@ -2,9 +2,11 @@ package com.example.demo.user;
 
 import com.example.demo.user.dto.request.*;
 import com.example.demo.user.dto.response.ChangeUserDataResponse;
+import com.example.demo.user.dto.response.CurrentUserResponse;
 import com.example.demo.user.dto.response.DeleteUserResponse;
 import com.example.demo.user.dto.response.GetUserResponse;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +19,19 @@ public class UserController {
 
     public UserController(UserService userService) {
         this.userService = userService;
+    }
+
+    @GetMapping("/me")
+    public CurrentUserResponse getCurrentUser(
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        return userService.getCurrentUser(userIdFrom(jwt));
+    }
+
+    @PostMapping("/resendVerification")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void resendVerificationEmail(@AuthenticationPrincipal Jwt jwt) {
+        userService.resendVerificationEmail(userIdFrom(jwt));
     }
 
     @GetMapping("/{username}")
@@ -71,8 +86,6 @@ public class UserController {
     ){
         return userService.deleteUser(request, userIdFrom(jwt));
     }
-
-    /// todo email verification
 
     private Long userIdFrom(Jwt jwt) {
         return Long.valueOf(jwt.getSubject());

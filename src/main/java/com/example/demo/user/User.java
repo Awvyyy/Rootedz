@@ -3,12 +3,14 @@ package com.example.demo.user;
 
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
 
 @Entity
 @Table(name = "users")
+@DynamicUpdate
 public class User {
 
     @Id
@@ -16,13 +18,13 @@ public class User {
     @Column(nullable = false, updatable = false)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 33)
+    @Column(nullable = false, length = 33)
     private String username;
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private String email;
 
     @Column(name = "is_email_verified", nullable = false)
@@ -54,10 +56,10 @@ public class User {
     /* constructors */
 
     public User(String username, String passwordHash, String email, String countryCode) {
-        this.username = username;
+        this.username = UserIdentityNormalizer.canonicalUsername(username);
         this.passwordHash = passwordHash;
-        this.email = email;
-        this.countryCode = countryCode;
+        this.email = UserIdentityNormalizer.canonicalEmail(email);
+        this.countryCode = CountryCodePolicy.canonicalCountryCode(countryCode);
         this.isEmailVerified = false;
         this.commends = 0L;
         this.messages = 0L;
@@ -124,7 +126,7 @@ public class User {
     /* setters */
 
     public void rename(String username) {
-        this.username = username;
+        this.username = UserIdentityNormalizer.canonicalUsername(username);
     }
 
     public void setPasswordHash(String passwordHash) {
@@ -132,7 +134,7 @@ public class User {
     }
 
     public void setCountryCode(String countryCode) {
-        this.countryCode = countryCode;
+        this.countryCode = CountryCodePolicy.canonicalCountryCode(countryCode);
     }
 
     public void setCommends(Long commends) {
@@ -148,7 +150,7 @@ public class User {
     }
 
     public void changeEmail(String email) {
-        this.email = email;
+        this.email = UserIdentityNormalizer.canonicalEmail(email);
     }
 
     public void setContainsProfilePicture(boolean containsProfilePicture){

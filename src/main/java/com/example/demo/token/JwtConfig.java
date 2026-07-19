@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
@@ -20,7 +21,21 @@ public class JwtConfig {
 
     @Bean
     public SecretKey jwtSecretKey(JwtProperties jwtProperties){
-        byte[] keyBytes = Base64.getDecoder().decode(jwtProperties.secret());
+        byte[] keyBytes;
+        try {
+            keyBytes = Base64.getDecoder().decode(jwtProperties.secret());
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalStateException(
+                    "JWT secret must be valid Base64"
+            );
+        }
+
+        if (keyBytes.length < 32) {
+            throw new IllegalStateException(
+                    "JWT secret must decode to at least 32 bytes"
+            );
+        }
+
         return new SecretKeySpec(keyBytes, "HmacSHA256");
     }
 
@@ -30,10 +45,17 @@ public class JwtConfig {
     }
 
     @Bean
-    public JwtDecoder jwtDecoder(SecretKey secretKey){
-        return NimbusJwtDecoder
+    public JwtDecoder jwtDecoder(
+            SecretKey secretKey,
+            JwtProperties jwtProperties
+    ){
+        NimbusJwtDecoder decoder = NimbusJwtDecoder
                 .withSecretKey(secretKey)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
+        decoder.setJwtValidator(
+                JwtValidators.createDefaultWithIssuer(jwtProperties.issuer())
+        );
+        return decoder;
     }
 }

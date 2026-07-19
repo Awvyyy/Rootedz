@@ -4,8 +4,8 @@ public record GetUserResponse(
         String username,
         boolean containsPhoto,
         String photoUrl,
-        Long commends,
-        Long messages,
+        Long helpfulMarks,
+        Long commentsCount,
         String countryCode
 ) {
 }

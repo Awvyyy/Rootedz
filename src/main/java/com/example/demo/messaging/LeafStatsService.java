@@ -2,7 +2,6 @@ package com.example.demo.messaging;
 
 import com.example.demo.leaf.Leaf;
 import com.example.demo.leaf.LeafRepository;
-import com.example.demo.outbox.OutboxPublisher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -27,7 +26,7 @@ public class LeafStatsService {
 
     @Transactional
     public void recalculateLikesCount(Long leafId) {
-        leafRepository.findById(leafId).ifPresentOrElse(
+        leafRepository.findByIdForUpdate(leafId).ifPresentOrElse(
                 leaf -> updateLikesCount(leaf, leafId),
                 () -> log.debug(
                         "Skip recalculating likes count. Leaf not found, leafId={}",

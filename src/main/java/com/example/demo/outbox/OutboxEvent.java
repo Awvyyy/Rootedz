@@ -3,6 +3,7 @@ package com.example.demo.outbox;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
@@ -41,6 +42,11 @@ public class OutboxEvent {
 
     private LocalDateTime processingAt;
 
+    private LocalDateTime nextAttemptAt;
+
+    @Column(nullable = false)
+    private LocalDateTime updatedAt;
+
     protected OutboxEvent() {
     }
 
@@ -67,6 +73,19 @@ public class OutboxEvent {
         if (createdAt == null) {
             createdAt = LocalDateTime.now();
         }
+
+        if (updatedAt == null) {
+            updatedAt = createdAt;
+        }
+
+        if (status == OutboxStatus.PENDING && nextAttemptAt == null) {
+            nextAttemptAt = createdAt;
+        }
+    }
+
+    @PreUpdate
+    void preUpdate() {
+        updatedAt = LocalDateTime.now();
     }
 
     public UUID getId() {
@@ -105,6 +124,14 @@ public class OutboxEvent {
         return createdAt;
     }
 
+    public LocalDateTime getNextAttemptAt() {
+        return nextAttemptAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
     public String getLastError() {
         return lastError;
     }
@@ -124,24 +151,62 @@ public class OutboxEvent {
     public void markAsProcessing() {
         this.status = OutboxStatus.PROCESSING;
         this.processingAt = LocalDateTime.now();
+        this.nextAttemptAt = null;
+        this.sentAt = null;
     }
 
     public void markAsSent() {
         this.status = OutboxStatus.SENT;
         this.sentAt = LocalDateTime.now();
+        this.processingAt = null;
+        this.nextAttemptAt = null;
         this.lastError = null;
     }
 
-    public void registerFailure(String errorMessage) {
+    public void registerFailure(
+            String errorMessage,
+            int maxAttempts,
+            LocalDateTime nextAttemptAt
+    ) {
+        if (maxAttempts < 1) {
+            throw new IllegalArgumentException(
+                    "Outbox max attempts must be at least one"
+            );
+        }
+
         this.attempts++;
         this.lastError = errorMessage;
+        this.processingAt = null;
+        this.sentAt = null;
 
-        if (this.attempts >= 5) {
+        if (this.attempts >= maxAttempts) {
             this.status = OutboxStatus.FAILED;
+            this.nextAttemptAt = null;
         } else {
             this.status = OutboxStatus.PENDING;
+            this.nextAttemptAt = Objects.requireNonNull(
+                    nextAttemptAt,
+                    "Next outbox attempt time is required for a retry"
+            );
         }
     }
 
+    public void requeueFailed(LocalDateTime dueAt) {
+        if (this.status != OutboxStatus.FAILED) {
+            throw new IllegalStateException(
+                    "Only a failed outbox event can be requeued"
+            );
+        }
+
+        this.status = OutboxStatus.PENDING;
+        this.attempts = 0;
+        this.lastError = null;
+        this.processingAt = null;
+        this.sentAt = null;
+        this.nextAttemptAt = Objects.requireNonNull(
+                dueAt,
+                "Requeued outbox event must have a due time"
+        );
+    }
 
 }

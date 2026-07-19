@@ -1,6 +1,12 @@
 package com.example.demo.user;
 
 import com.example.demo.emailVerification.VerificationService;
+import com.example.demo.branch.BranchRepository;
+import com.example.demo.leaf.LeafRepository;
+import com.example.demo.messaging.BranchLikeRepository;
+import com.example.demo.messaging.LeafLikeRepository;
+import com.example.demo.root.RootRepository;
+import com.example.demo.social.SocialActorLock;
 import com.example.demo.user.dto.request.ChangeEmailRequest;
 import com.example.demo.user.dto.request.ChangePasswordRequest;
 import com.example.demo.user.dto.request.ChangeUsernameRequest;
@@ -10,6 +16,7 @@ import com.example.demo.user.dto.response.DeleteUserResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -34,8 +41,28 @@ class UserServiceTest {
     @Mock
     VerificationService verificationService;
 
+    @Mock
+    RootRepository rootRepository;
+
+    @Mock
+    BranchRepository branchRepository;
+
+    @Mock
+    LeafRepository leafRepository;
+
+    @Mock
+    BranchLikeRepository branchLikeRepository;
+
+    @Mock
+    LeafLikeRepository leafLikeRepository;
+
+    @Mock
+    SocialActorLock socialActorLock;
+
     @InjectMocks
     UserService userService;
+
+
 
     @Test
     void changePassword_whenOldPasswordIsCorrect_changesPassword() {
@@ -91,7 +118,7 @@ class UserServiceTest {
         ChangeUsernameRequest request = new ChangeUsernameRequest("newname");
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(userRepository.existsByUsername("newname")).thenReturn(false);
+        when(userRepository.existsByUsernameIgnoreCase("newname")).thenReturn(false);
 
         ChangeUserDataResponse response = userService.changeUsername(request, 1L);
 
@@ -105,7 +132,7 @@ class UserServiceTest {
         ChangeUsernameRequest request = new ChangeUsernameRequest("takenname");
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(userRepository.existsByUsername("takenname")).thenReturn(true);
+        when(userRepository.existsByUsernameIgnoreCase("takenname")).thenReturn(true);
 
         assertThatThrownBy(() -> userService.changeUsername(request, 1L))
                 .isInstanceOf(ResponseStatusException.class)
@@ -121,7 +148,7 @@ class UserServiceTest {
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("password123", "hash")).thenReturn(true);
-        when(userRepository.existsByEmail("new@example.com")).thenReturn(false);
+        when(userRepository.existsByEmailIgnoreCase("new@example.com")).thenReturn(false);
 
         ChangeUserDataResponse response = userService.changeEmail(request, 1L);
 
@@ -132,17 +159,82 @@ class UserServiceTest {
     }
 
     @Test
-    void deleteUser_whenPasswordIsCorrect_deletesUser() {
+    void resendVerificationLocksTheUserBeforeReplacingTheToken() {
+        User user = user("aga", "hash", "aga@example.com", 1L);
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
+
+        userService.resendVerificationEmail(1L);
+
+        verify(userRepository).findByIdForUpdate(1L);
+        verify(verificationService).resendVerificationEmail(user);
+    }
+
+    @Test
+    void deleteUser_usesDeterministicSetBasedCleanupBeforeDeletingUser() {
         User user = user("aga", "hash", "aga@example.com", 1L);
         DeleteUserRequest request = new DeleteUserRequest("password123");
 
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("password123", "hash")).thenReturn(true);
+        when(branchRepository.lockLikedBranchesForUpdate(1L)).thenReturn(2L);
+        when(leafRepository.lockLikedLeavesForUpdate(1L)).thenReturn(3L);
+        when(userRepository.lockLikeRecipientsForUpdate(1L)).thenReturn(2L);
+        when(branchRepository.decrementRatingsLikedByUser(1L)).thenReturn(2);
+        when(leafRepository.decrementRatingsLikedByUser(1L)).thenReturn(3);
+        when(userRepository.decrementHelpfulMarksFromLikesCastByUser(1L))
+                .thenReturn(2);
+        when(branchLikeRepository.deleteAllByUserId(1L)).thenReturn(2);
+        when(leafLikeRepository.deleteAllByUserId(1L)).thenReturn(3);
 
         DeleteUserResponse response = userService.deleteUser(request, 1L);
 
         assertThat(response.message()).contains("deleted successfully");
-        verify(userRepository).delete(user);
+        InOrder order = inOrder(
+                socialActorLock,
+                userRepository,
+                branchRepository,
+                leafRepository,
+                branchLikeRepository,
+                leafLikeRepository
+        );
+        order.verify(socialActorLock).acquire(1L);
+        order.verify(userRepository).findByIdForUpdate(1L);
+        order.verify(branchRepository).lockLikedBranchesForUpdate(1L);
+        order.verify(leafRepository).lockLikedLeavesForUpdate(1L);
+        order.verify(userRepository).lockLikeRecipientsForUpdate(1L);
+        order.verify(branchRepository).decrementRatingsLikedByUser(1L);
+        order.verify(leafRepository).decrementRatingsLikedByUser(1L);
+        order.verify(userRepository).decrementHelpfulMarksFromLikesCastByUser(1L);
+        order.verify(branchLikeRepository).deleteAllByUserId(1L);
+        order.verify(leafLikeRepository).deleteAllByUserId(1L);
+        order.verify(userRepository).delete(user);
+        order.verify(userRepository).flush();
+    }
+
+    @Test
+    void deleteUser_whenSetBasedRatingCountIsInconsistent_abortsBeforeDeletes() {
+        User user = user("aga", "hash", "aga@example.com", 1L);
+        DeleteUserRequest request = new DeleteUserRequest("password123");
+
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("password123", "hash")).thenReturn(true);
+        when(branchRepository.lockLikedBranchesForUpdate(1L)).thenReturn(2L);
+        when(leafRepository.lockLikedLeavesForUpdate(1L)).thenReturn(0L);
+        when(userRepository.lockLikeRecipientsForUpdate(1L)).thenReturn(1L);
+        when(branchRepository.decrementRatingsLikedByUser(1L)).thenReturn(1);
+
+        assertThatThrownBy(() -> userService.deleteUser(request, 1L))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Branch ratings")
+                .hasMessageContaining("inconsistent");
+
+        verify(leafRepository, never()).decrementRatingsLikedByUser(anyLong());
+        verify(userRepository, never())
+                .decrementHelpfulMarksFromLikesCastByUser(anyLong());
+        verify(branchLikeRepository, never()).deleteAllByUserId(anyLong());
+        verify(leafLikeRepository, never()).deleteAllByUserId(anyLong());
+        verify(userRepository, never()).delete(any());
+        verify(userRepository, never()).flush();
     }
 
     private User user(String username, String passwordHash, String email, Long id) {

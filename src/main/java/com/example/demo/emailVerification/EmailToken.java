@@ -2,8 +2,9 @@ package com.example.demo.emailVerification;
 
 import com.example.demo.user.User;
 import jakarta.persistence.*;
+import org.hibernate.annotations.CreationTimestamp;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Entity
 @Table(name = "verification_tokens")
@@ -13,14 +14,19 @@ public class EmailToken {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(unique = true)
+    @Column(nullable = false, unique = true)
     private String token;
 
-    @OneToOne
-    @JoinColumn(name = "user_id")
+    @OneToOne(optional = false)
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 
-    private LocalDateTime expiresAt;
+    @Column(name = "expires_at", nullable = false)
+    private Instant expiresAt;
+
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
 
     protected EmailToken() {
     }
@@ -28,7 +34,7 @@ public class EmailToken {
     public EmailToken(
             String token,
             User user,
-            LocalDateTime expiresAt
+            Instant expiresAt
     ) {
         this.token = token;
         this.user = user;
@@ -59,7 +65,11 @@ public class EmailToken {
         this.id = id;
     }
 
-    public LocalDateTime getExpiresAt() {
+    public Instant getExpiresAt() {
         return expiresAt;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
     }
 }

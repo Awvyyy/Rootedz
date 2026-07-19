@@ -3,6 +3,7 @@ package com.example.demo.leaf;
 import com.example.demo.leaf.dto.request.CreateLeafRequest;
 import com.example.demo.leaf.dto.request.EditLeafRequest;
 import com.example.demo.leaf.dto.response.DeleteLeafResponse;
+import com.example.demo.leaf.dto.response.GetAllLeaves;
 import com.example.demo.leaf.dto.response.LeafResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +19,21 @@ public class LeafController {
 
     public LeafController(LeafService leafService) {
         this.leafService = leafService;
+    }
+
+    @GetMapping("/branch/{branchId}")
+    public GetAllLeaves getLeaves(
+            @PathVariable Long branchId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "25") int size,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        return leafService.getLeaves(
+                branchId,
+                jwt == null ? null : userIdFrom(jwt),
+                page,
+                size
+        );
     }
 
     @PostMapping("/create")

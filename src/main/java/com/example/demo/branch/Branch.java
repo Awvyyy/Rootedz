@@ -5,12 +5,14 @@ import com.example.demo.root.Root;
 import com.example.demo.user.User;
 import jakarta.persistence.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
 
 @Entity
 @Table(name = "branches")
+@DynamicUpdate
 public class Branch {
 
     @Id
@@ -125,7 +127,7 @@ public class Branch {
 
 
     public void setPhotoOriginalUrl(String photoOriginalUrl) {
-        this.photoUrl = photoOriginalUrl;;
+        this.photoUrl = photoOriginalUrl;
     }
 
     public void setContainsPhoto(boolean containsPhoto) {

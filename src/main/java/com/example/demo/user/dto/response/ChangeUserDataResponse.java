@@ -6,8 +6,8 @@ public record ChangeUserDataResponse(
         String profilePictureUrl,
         boolean containsProfilePicture,
         String countryCode,
-        Long commends,
-        Long messages
+        Long helpfulMarks,
+        Long commentsCount
 ) {
 
 }

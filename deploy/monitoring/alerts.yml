@@ -1,0 +1,47 @@
+groups:
+  - name: rootedz
+    rules:
+      - alert: RootedzBackendDown
+        expr: up{job="rootedz-backend"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Rootedz backend is unavailable
+          description: Prometheus has not scraped the backend for two minutes.
+
+      - alert: RootedzRabbitMqDown
+        expr: up{job="rootedz-rabbitmq"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Rootedz RabbitMQ is unavailable
+          description: Prometheus has not scraped RabbitMQ for two minutes.
+
+      - alert: RootedzDatabasePoolWaiting
+        expr: hikaricp_connections_pending{pool="HikariPool-1"} > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Requests are waiting for PostgreSQL connections
+          description: The application connection pool has had pending requests for five minutes.
+
+      - alert: RootedzHighServerErrorRate
+        expr: sum(rate(http_server_requests_seconds_count{job="rootedz-backend",status=~"5.."}[5m])) > 0.1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Rootedz is returning elevated 5xx responses
+          description: The backend has averaged more than 0.1 server errors per second for ten minutes.
+
+      - alert: RootedzRabbitQueueGrowing
+        expr: sum(rabbitmq_queue_messages_ready) > 1000
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Rootedz RabbitMQ backlog is growing
+          description: More than 1000 messages have remained ready across RabbitMQ queues for ten minutes.

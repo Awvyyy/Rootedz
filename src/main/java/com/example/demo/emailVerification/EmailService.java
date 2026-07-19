@@ -30,30 +30,29 @@ public class EmailService {
             MimeMessageHelper helper =
                     new MimeMessageHelper(mimeMessage, true, "UTF-8");
 
-            helper.setFrom(from, "Rooted");
+            helper.setFrom(from, "Rootedz");
             helper.setTo(email);
             helper.setSubject("Verify your email");
 
             helper.setText("""
                     <!DOCTYPE html>
                     <html>
-                    <body style="font-family: Arial, sans-serif; background:#f5f5f5; padding:40px;">
+                    <body style="font-family: Arial, sans-serif; background:#edf1ee; padding:40px;">
                     
                         <div style="
                             max-width:600px;
                             margin:auto;
                             background:white;
                             padding:40px;
-                            border-radius:12px;
-                            box-shadow:0 2px 10px rgba(0,0,0,0.08);
+                            border-top:4px solid #0b7a43;
                         ">
                     
                             <h1 style="margin-top:0;color:#111827;">
-                                Welcome to Rooted 👋
+                                Welcome to Rootedz
                             </h1>
                     
                             <p style="font-size:16px;color:#374151;">
-                                Thanks for joining Rooted.
+                                Thanks for joining Rootedz.
                             </p>
                     
                             <p style="font-size:16px;color:#374151;">
@@ -63,11 +62,11 @@ public class EmailService {
                             <div style="margin:32px 0;">
                                 <a href="%s"
                                    style="
-                                       background:#2563eb;
+                                       background:#0b7a43;
                                        color:white;
                                        padding:14px 28px;
                                        text-decoration:none;
-                                       border-radius:8px;
+                                       border-radius:3px;
                                        display:inline-block;
                                        font-weight:bold;
                                    ">
@@ -86,7 +85,7 @@ public class EmailService {
                             <hr style="border:none;border-top:1px solid #e5e7eb;margin:32px 0;">
                     
                             <p style="font-size:13px;color:#9ca3af;">
-                                Rooted Team
+                                Rootedz Team
                             </p>
                     
                         </div>
@@ -108,32 +107,33 @@ public class EmailService {
     public void sendGreetingEmail(String email, String username) {
 
         try {
-            String safeUsername = HtmlUtils.htmlEscape(username);
+            String subjectUsername = sanitizeUsernameForSubject(username);
+            String safeUsername = HtmlUtils.htmlEscape(subjectUsername);
 
             MimeMessage mimeMessage = mailSender.createMimeMessage();
 
             MimeMessageHelper helper =
                     new MimeMessageHelper(mimeMessage, true, "UTF-8");
 
-            helper.setFrom(from, "Rooted");
+            helper.setFrom(from, "Rootedz");
             helper.setTo(email);
-            helper.setSubject("Nice to meet you, " + username + "!");
+            helper.setSubject("Nice to meet you, " + subjectUsername + "!");
 
             helper.setText("""
         <!DOCTYPE html>
         <html>
-        <body style="font-family: Arial, sans-serif; background:#f5f5f5; padding:40px;">
+        <body style="font-family: Arial, sans-serif; background:#edf1ee; padding:40px;">
 
             <div style="
                 max-width:600px;
                 margin:auto;
                 background:white;
                 padding:40px;
-                border-radius:12px;
+                border-top:4px solid #0b7a43;
             ">
 
                 <h1 style="color:#111827;">
-                    Nice to meet you, %s 👋
+                    Nice to meet you, %s
                 </h1>
 
                 <p>
@@ -141,7 +141,7 @@ public class EmailService {
                 </p>
 
                 <p>
-                    Welcome to Rooted. Your account is now fully activated.
+                    Welcome to Rootedz. Your account is now fully activated.
                 </p>
 
                 <p>
@@ -153,7 +153,7 @@ public class EmailService {
                 </p>
 
                 <p>
-                    <strong>— Rooted Team</strong>
+                    <strong>Rootedz Team</strong>
                 </p>
 
             </div>
@@ -166,5 +166,26 @@ public class EmailService {
         } catch (Exception e) {
             throw new RuntimeException("Failed to send greeting email", e);
         }
+    }
+
+    static String sanitizeUsernameForSubject(String username) {
+        if (username == null) {
+            return "there";
+        }
+
+        StringBuilder sanitized = new StringBuilder();
+        username.codePoints()
+                .filter(codePoint -> !Character.isISOControl(codePoint))
+                .filter(codePoint -> codePoint != 0x2028 && codePoint != 0x2029)
+                .forEach(sanitized::appendCodePoint);
+
+        String value = sanitized.toString().strip();
+        if (value.isBlank()) {
+            return "there";
+        }
+
+        int codePointCount = value.codePointCount(0, value.length());
+        int end = value.offsetByCodePoints(0, Math.min(codePointCount, 33));
+        return value.substring(0, end);
     }
 }
