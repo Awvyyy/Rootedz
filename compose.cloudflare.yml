@@ -1,10 +1,8 @@
-  services:
+services:
   cloudflared:
     image: cloudflare/cloudflared:2026.7.2
     restart: unless-stopped
     command: tunnel --no-autoupdate --metrics 0.0.0.0:20241 run
-    env_file:
-      - ${ROOTEDZ_ENV_FILE:-deploy/production.env}
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN}
     expose:
