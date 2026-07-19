@@ -1,24 +1,24 @@
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   font-family: 'IBM Plex Sans Variable', sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --paper: #232323;
-  --surface: #232323;
-  --surface-strong: #232323;
-  --ink: #e0faff;
-  --ink-soft: #effeff;
-  --ink-faint: #53686c;
-  --line: #e0faff;
-  --line-strong: #abfaff;
-  --accent: #63f0ff;
-  --accent-dark: #3c909e;
-  --accent-soft: #9ff5ff;
-  --link: #63f0ff;
-  --danger: #e0faff;
-  --success: #e0faff;
-  --focus: #e0faff;
-  --shadow: 0 12px 32px rgb(89 39 39 / 0.13);
+  --paper: #0d1512;
+  --surface: #14211b;
+  --surface-strong: #1b2a22;
+  --ink: #edf7ee;
+  --ink-soft: #bed0c2;
+  --ink-faint: #789083;
+  --line: #294136;
+  --line-strong: #3b5a46;
+  --accent: #a8d65f;
+  --accent-dark: #6f9f3e;
+  --accent-soft: #d3eea2;
+  --link: #b9e777;
+  --danger: #ef7777;
+  --success: #8bd3a1;
+  --focus: #d7f38e;
+  --shadow: 0 16px 40px rgb(0 0 0 / 0.34);
 }
 
 * {
@@ -85,6 +85,7 @@ h3 {
 
 ::selection {
   background: var(--accent-soft);
+  color: #132016;
 }
 
 :focus-visible {
@@ -123,8 +124,8 @@ h3 {
   position: sticky;
   z-index: 20;
   top: 0;
-  border-bottom: 2px solid #e0faff;
-  background: rgb(1 2 2 / 0.96);
+  border-bottom: 1px solid var(--line-strong);
+  background: rgb(13 21 18 / 0.96);
   backdrop-filter: blur(12px);
 }
 
@@ -253,9 +254,9 @@ h3 {
   justify-content: center;
   align-items: center;
   gap: 8px;
-  border-bottom: 1px solid #d6a144;
-  background: #fff1c6;
-  color: #674912;
+  border-bottom: 1px solid #a47f36;
+  background: #3a2f18;
+  color: #f3d795;
   font-size: 0.9rem;
 }
 
@@ -325,7 +326,7 @@ h3 {
 
 .root-link:hover,
 .root-link.active {
-  background: #404043;
+  background: #203129;
   color: var(--ink);
 }
 
@@ -482,13 +483,13 @@ h3 {
 .button--primary {
   border-color: var(--accent-dark);
   background: var(--accent);
-  color: white;
-  box-shadow: 2px 2px 0 var(--accent-dark);
+  color: #102014;
+  box-shadow: 3px 3px 0 #45662b;
 }
 
 .button--primary:hover {
   background: var(--accent-dark);
-  color: white;
+  color: #102014;
 }
 
 .button--quiet {
@@ -499,14 +500,14 @@ h3 {
 
 .button--quiet:hover {
   border-color: var(--ink-soft);
-  background: white;
+  background: var(--surface-strong);
   color: var(--ink);
 }
 
 .button--danger {
-  border-color: #6f1f18;
-  background: var(--danger);
-  color: white;
+  border-color: #8f3838;
+  background: #a94848;
+  color: #fff3f3;
 }
 
 .button--wide {
@@ -733,7 +734,7 @@ button:disabled {
   display: block;
   overflow: hidden;
   border: 1px solid var(--line-strong);
-  background: #dbe4e3;
+  background: #0f1913;
 }
 
 .branch-card__media img {
@@ -754,7 +755,7 @@ button:disabled {
 .tag-list li {
   padding: 3px 7px;
   border-left: 2px solid var(--accent);
-  background: #484e50;
+  background: #20372a;
   color: var(--ink-soft);
   font-family: 'IBM Plex Mono', monospace;
   font-size: 0.69rem;
@@ -821,7 +822,7 @@ button:disabled {
 
 .state-block--error {
   justify-content: flex-start;
-  border-block: 1px solid #d9a9a3;
+  border-block: 1px solid #7e3e3e;
   color: var(--danger);
 }
 
@@ -871,7 +872,7 @@ button:disabled {
   place-items: center;
   overflow: hidden;
   border: 1px solid var(--line-strong);
-  background: #e9ffff;
+  background: #20372a;
   color: var(--accent-dark);
   font-family: 'IBM Plex Mono', monospace;
   font-weight: 700;
@@ -924,7 +925,7 @@ button:disabled {
   border: 1px solid var(--line-strong);
   border-top: 4px solid var(--ink);
   background: var(--surface);
-  box-shadow: 6px 6px 0 #d2c2c2;
+  box-shadow: 6px 6px 0 #0a0f0c;
 }
 
 .form-panel--editor {
@@ -997,20 +998,20 @@ button:disabled {
 .form-alert,
 .inline-error {
   border-color: var(--danger);
-  background: #f8e4e1;
-  color: #e0faff;
+  background: #3a2022;
+  color: #ffd5d5;
 }
 
 .form-success {
   border-color: var(--success);
-  background: #efd9d9;
+  background: #1e3827;
   color: var(--success);
 }
 
 .form-note {
   border-color: #bd841f;
-  background: #fff1cf;
-  color: #62450f;
+  background: #3c3119;
+  color: #f2d891;
 }
 
 .form-switch {
@@ -1094,7 +1095,7 @@ button:disabled {
   font-family: 'IBM Plex Mono', monospace;
   font-size: 1.7rem;
   font-weight: 700;
-  box-shadow: 4px 4px 0 #e0faff;
+  box-shadow: 4px 4px 0 #355237;
 }
 
 .root-hero h1 {
@@ -1165,7 +1166,7 @@ button:disabled {
 
 .branch-detail__text {
   margin: 24px 0;
-  color: #e0faff;
+  color: var(--ink);
   font-size: 1.04rem;
   line-height: 1.72;
 }
@@ -1173,7 +1174,7 @@ button:disabled {
 .branch-detail__media {
   margin: 25px 0;
   border: 1px solid var(--line-strong);
-  background: #e4dbdb;
+  background: #0f1913;
 }
 
 .branch-detail__media img {
@@ -1286,7 +1287,7 @@ button:disabled {
 
 .leaf__text {
   margin: 9px 0 10px;
-  color: #e0faff;
+  color: var(--ink);
   line-height: 1.62;
 }
 
@@ -1318,7 +1319,7 @@ button:disabled {
   padding: 20px;
   display: grid;
   place-items: center;
-  background: rgb(10 31 18 / 62%);
+  background: rgb(0 0 0 / 72%);
 }
 
 .confirm-dialog {
@@ -1326,7 +1327,7 @@ button:disabled {
   padding: 25px;
   border: 2px solid var(--ink);
   background: var(--surface-strong);
-  box-shadow: 7px 7px 0 var(--ink);
+  box-shadow: 7px 7px 0 #0a0f0c;
 }
 
 .confirm-dialog h2 {
@@ -1443,7 +1444,7 @@ button:disabled {
 }
 
 .settings-section--danger {
-  border-top-color: #c7958f;
+  border-top-color: #713737;
 }
 
 @media (max-width: 1100px) {
@@ -1591,7 +1592,7 @@ button:disabled {
 
   .form-panel {
     padding: 20px 16px;
-    box-shadow: 4px 4px 0 #d2c2c2;
+    box-shadow: 4px 4px 0 #0a0f0c;
   }
 
   .root-hero {
