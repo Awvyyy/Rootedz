@@ -52,7 +52,7 @@ The product is designed as a focused Reddit-style forum with a light green visua
 - React Router
 - TanStack Query
 - Vitest
-- CSS with the Rootedz light green design system
+- CSS
 - IBM Plex typography
 
 ### Operations
