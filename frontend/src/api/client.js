@@ -57,6 +57,14 @@ export async function apiRequest(
     )
   }
 
+  const contentType = response.headers.get('content-type') || ''
+  if (contentType.includes('text/html')) {
+    throw new ApiError(
+      'Rootedz received an invalid response. Reload the page and try again.',
+      response.status,
+    )
+  }
+
   const data = await readResponse(response)
 
   if (!response.ok) {

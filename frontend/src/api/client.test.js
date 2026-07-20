@@ -78,6 +78,25 @@ describe('apiRequest success responses', () => {
 })
 
 describe('apiRequest failures', () => {
+  it('rejects an HTML response instead of exposing it as API data', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        createResponse({
+          body: '<html><body>Page is under construction</body></html>',
+          contentType: 'text/html; charset=utf-8',
+        }),
+      ),
+    )
+
+    await expect(apiRequest('/root')).rejects.toMatchObject({
+      name: 'ApiError',
+      message:
+        'Rootedz received an invalid response. Reload the page and try again.',
+      status: 200,
+    })
+  })
+
   it('exposes the server message and validation field errors', async () => {
     const fieldErrors = {
       title: 'Title is required',
