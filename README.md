@@ -1,22 +1,83 @@
+<div align="center">
+
 # Rootedz
 
-[![CI](https://github.com/Awvyyy/Rootedz/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Awvyyy/Rootedz/actions/workflows/ci.yml) · [MIT License](LICENSE)
+**A discussion forum where communities grow into posts, and posts into replies.**
 
-A discussion forum built with Spring Boot, React, PostgreSQL and RabbitMQ.
+[How it works](#how-it-works) · [Local setup](#local-setup) · [API](#api) · [Event delivery](#event-delivery) · [Tests](#tests) · [Deployment](#deployment) · [License](#license)
+
+[![CI](https://github.com/Awvyyy/Rootedz/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Awvyyy/Rootedz/actions/workflows/ci.yml) ![Java 17](https://img.shields.io/badge/Java-17-a8d65f?style=flat-square&labelColor=0d1512&logo=openjdk&logoColor=white) ![Spring Boot 4](https://img.shields.io/badge/Spring_Boot-4-a8d65f?style=flat-square&labelColor=0d1512&logo=springboot&logoColor=white) ![React 19](https://img.shields.io/badge/React-19-a8d65f?style=flat-square&labelColor=0d1512&logo=react&logoColor=white) ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-a8d65f?style=flat-square&labelColor=0d1512&logo=postgresql&logoColor=white) ![RabbitMQ 4.1](https://img.shields.io/badge/RabbitMQ-4.1-a8d65f?style=flat-square&labelColor=0d1512&logo=rabbitmq&logoColor=white) ![Docker Compose](https://img.shields.io/badge/Docker-Compose-a8d65f?style=flat-square&labelColor=0d1512&logo=docker&logoColor=white) [![MIT License](https://img.shields.io/badge/License-MIT-a8d65f?style=flat-square&labelColor=0d1512)](LICENSE)
+
+<br>
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/hero.jpg">
+  <img src="docs/images/demo.webp" alt="A 25-second tour of Rootedz in five steps: browse the feed, pick the Photography Root, open a Branch about night photography in Tallinn, mark a reply as helpful, and post a new reply">
+</picture>
+
+</div>
+
+<br>
+
+Rootedz is a forum built with Spring Boot, React, PostgreSQL and RabbitMQ.
 Each **Root** is a community, each **Branch** is a post, and each **Leaf** is a comment.
 
-[Local setup](#local-setup) · [API](#api) · [Event delivery](#event-delivery) · [Tests](#tests) · [Deployment](#deployment)
+## A walk through it
 
-![Rootedz showing the community feed, filters and a photography post](docs/images/feed.png)
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/feed.jpg" alt="The global feed with the list of communities, search, sorting and the newest posts">
+      <h3>One feed for every community</h3>
+      Branches from all Roots, newest or most active first. Search narrows the loaded posts by title, author,
+      Root or tag, and the strip on top lists every community with its description.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/discussion.jpg" alt="A discussion about the transactional outbox with a draft reply and helpful marks on the replies">
+      <h3>Discussions that keep their thread</h3>
+      A Branch with its Leaves in order. Members reply, edit or delete their own Leaves and mark other people's
+      as helpful. The count changes at once, then a RabbitMQ consumer checks it against the stored votes.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/root.jpg" alt="The Photography community page with its two Branches">
+      <h3>A page for each Root</h3>
+      Every community has its own page with its Branches. Its creator can edit the description or delete the
+      Root while it has no Branches yet.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/create.jpg" alt="The Create Branch form with a title, post body and tags filled in">
+      <h3>Writing a Branch</h3>
+      Title, a body of up to 10,000 characters, comma-separated tags and an optional image URL. Titles cannot
+      contain slashes, question marks or hash signs, because they are part of the API paths.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/join.jpg" alt="The sign-up form with username, email and password">
+      <h3>Reading is open, writing takes a verified email</h3>
+      Anyone can browse Roots, Branches, Leaves and profiles. After signing up, members confirm their email
+      through a link before they can post or vote. Usernames and emails are matched case-insensitively.
+    </td>
+    <td width="50%" valign="top">
+      <h3>Also</h3>
+      <ul>
+        <li>Profiles with helpful marks and comment counts</li>
+        <li>Settings for the username, country, profile picture, email, password and account deletion</li>
+        <li>Likes on Branches as well as helpful marks on Leaves</li>
+        <li>Votes and emails wait in a transactional outbox when RabbitMQ is down</li>
+        <li>Production stack with Nginx, Cloudflare Tunnel, Prometheus and Grafana</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-<details>
-<summary>Open the discussion and see how helpful votes appear</summary>
+### On a phone
 
-![A photography discussion with three replies and helpful vote counts](docs/images/discussion.png)
+<img src="docs/images/phones.jpg" alt="Four phone screens: the feed, the Engineering Root, a Branch about night photography and its Leaves">
 
-</details>
-
-Both screenshots show the React app running locally with sample posts and replies.
+The pictures and the tour show the app running locally with sample members, posts and replies.
 
 ## How it works
 
