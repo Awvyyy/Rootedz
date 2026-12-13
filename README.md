@@ -4,6 +4,8 @@
 
 **A discussion forum where communities grow into posts, and posts into replies.**
 
+### [rootedz.eu](https://rootedz.eu)
+
 [How it works](#how-it-works) · [Local setup](#local-setup) · [API](#api) · [Event delivery](#event-delivery) · [Tests](#tests) · [Deployment](#deployment) · [License](#license)
 
 [![CI](https://github.com/Awvyyy/Rootedz/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Awvyyy/Rootedz/actions/workflows/ci.yml) ![Java 17](https://img.shields.io/badge/Java-17-a8d65f?style=flat-square&labelColor=0d1512&logo=openjdk&logoColor=white) ![Spring Boot 4](https://img.shields.io/badge/Spring_Boot-4-a8d65f?style=flat-square&labelColor=0d1512&logo=springboot&logoColor=white) ![React 19](https://img.shields.io/badge/React-19-a8d65f?style=flat-square&labelColor=0d1512&logo=react&logoColor=white) ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-a8d65f?style=flat-square&labelColor=0d1512&logo=postgresql&logoColor=white) ![RabbitMQ 4.1](https://img.shields.io/badge/RabbitMQ-4.1-a8d65f?style=flat-square&labelColor=0d1512&logo=rabbitmq&logoColor=white) ![Docker Compose](https://img.shields.io/badge/Docker-Compose-a8d65f?style=flat-square&labelColor=0d1512&logo=docker&logoColor=white) [![MIT License](https://img.shields.io/badge/License-MIT-a8d65f?style=flat-square&labelColor=0d1512)](LICENSE)
@@ -21,6 +23,7 @@
 
 Rootedz is a forum built with Spring Boot, React, PostgreSQL and RabbitMQ.
 Each **Root** is a community, each **Branch** is a post, and each **Leaf** is a comment.
+It runs at **[rootedz.eu](https://rootedz.eu)**: browse without an account, or sign up and confirm your email to post.
 
 ## A walk through it
 
@@ -78,6 +81,7 @@ Each **Root** is a community, each **Branch** is a post, and each **Leaf** is a 
 <img src="docs/images/phones.jpg" alt="Four phone screens: the feed, the Engineering Root, a Branch about night photography and its Leaves">
 
 The pictures and the tour show the app running locally with sample members, posts and replies.
+The live site started with the same sample content. The sample members are there to read, and nobody can sign in as them.
 
 ## How it works
 
@@ -211,6 +215,19 @@ The [production stack](compose.production.yml) runs Nginx, the API and RabbitMQ.
 ```powershell
 .\deploy\preflight.ps1 -EnvFile deploy/production.env
 docker compose --env-file deploy/production.env -f compose.production.yml -f compose.cloudflare.yml -f compose.monitoring.yml up -d --build
+```
+
+### How rootedz.eu runs
+
+- One small Ubuntu VM with 1 vCPU and 2 GB of RAM runs `compose.production.yml` and `compose.cloudflare.yml`. It has no open ports apart from SSH, because the tunnel connects out to Cloudflare.
+- PostgreSQL is a managed [Neon](https://neon.tech) database in Frankfurt. The connection uses `verify-full`, and the CA file is the ISRG Root X1 certificate that ships with Ubuntu.
+- Verification emails go out over SMTP from a mailbox on the domain.
+- On a machine this small, add some swap before the first `--build`, set `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=35.0`, and leave out the monitoring file.
+
+On Linux, run the same Compose command after a `git pull` to deploy a new version:
+
+```bash
+docker compose --env-file deploy/production.env -f compose.production.yml -f compose.cloudflare.yml up -d --build
 ```
 
 ### Operational checks
