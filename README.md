@@ -124,6 +124,8 @@ Publisher retries use `OUTBOX_RETRY_*`. Consumer retries use `CONSUMER_RETRY_*`.
 
 [GitHub Actions](.github/workflows/ci.yml) runs the Java 17 backend tests and the Node.js 24 frontend checks in parallel on pushes to `main` and pull requests targeting `main`.
 
+Start Docker for [RabbitDeliveryTest](src/test/java/com/example/demo/messaging/RabbitDeliveryTest.java). Testcontainers starts a fresh RabbitMQ broker and exercises both vote routes, recovery after a transient failure and dead-letter delivery after three failed attempts. The test uses the application listener and replaces only the score service at the database boundary.
+
 Run the backend tests from the repository root and the frontend checks from `frontend` after installing its dependencies.
 
 ```powershell
