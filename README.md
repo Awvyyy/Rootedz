@@ -1,5 +1,7 @@
 # Rootedz
 
+[![CI](https://github.com/Awvyyy/Rootedz/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Awvyyy/Rootedz/actions/workflows/ci.yml) · [MIT License](LICENSE)
+
 A discussion forum built with Spring Boot, React, PostgreSQL and RabbitMQ.
 Each **Root** is a community, each **Branch** is a post, and each **Leaf** is a comment.
 
@@ -109,6 +111,8 @@ Publisher retries use `OUTBOX_RETRY_*`. Consumer retries use `CONSUMER_RETRY_*`.
 
 ## Tests
 
+[GitHub Actions](.github/workflows/ci.yml) runs the Java 17 backend tests and the Node.js 24 frontend checks in parallel on pushes to `main` and pull requests targeting `main`.
+
 Run the backend tests from the repository root and the frontend checks from `frontend` after installing its dependencies.
 
 ```powershell
@@ -144,4 +148,4 @@ docker compose --env-file deploy/production.env -f compose.production.yml -f com
 
 ## License
 
-This repository does not include an open-source license.
+Rootedz is available under the [MIT License](LICENSE). Third-party libraries, fonts and tools retain their own licenses.
