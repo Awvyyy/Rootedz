@@ -7,6 +7,17 @@ Each **Root** is a community, each **Branch** is a post, and each **Leaf** is a 
 
 [Local setup](#local-setup) · [API](#api) · [Event delivery](#event-delivery) · [Tests](#tests) · [Deployment](#deployment)
 
+![Rootedz showing the community feed, filters and a photography post](docs/images/feed.png)
+
+<details>
+<summary>Open the discussion and see how helpful votes appear</summary>
+
+![A photography discussion with three replies and helpful vote counts](docs/images/discussion.png)
+
+</details>
+
+Both screenshots show the React app running locally with sample posts and replies.
+
 ## How it works
 
 Readers can browse communities, posts and comments without signing in. Verified members can start a community, write posts, like a post and mark comments as helpful. Profiles show contributions and reactions.
